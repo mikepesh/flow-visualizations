@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Baymax Stack — How It Works</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --color-background-primary: #ffffff;
+    --color-background-secondary: #f5f4f0;
+    --color-background-tertiary: #eeecea;
+    --color-background-info: #e6f1fb;
+    --color-text-primary: #1a1a18;
+    --color-text-secondary: #5f5e5a;
+    --color-text-info: #185fa5;
+    --color-border-tertiary: rgba(0,0,0,0.12);
+    --color-border-secondary: rgba(0,0,0,0.22);
+    --color-border-info: #378add;
+    --border-radius-md: 8px;
+    --border-radius-lg: 12px;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-background-primary: #1e1e1c;
+      --color-background-secondary: #2a2a27;
+      --color-background-tertiary: #242422;
+      --color-background-info: #0c2d4a;
+      --color-text-primary: #e8e6de;
+      --color-text-secondary: #9c9a92;
+      --color-text-info: #85b7eb;
+      --color-border-tertiary: rgba(255,255,255,0.10);
+      --color-border-secondary: rgba(255,255,255,0.18);
+      --color-border-info: #185fa5;
+    }
+    .chip-p { background: #26215C !important; color: #AFA9EC !important; }
+    .chip-t { background: #04342C !important; color: #5DCAA5 !important; }
+    .chip-a { background: #412402 !important; color: #EF9F27 !important; }
+    .arch-card h4 { color: var(--color-text-primary) !important; }
+  }
+  html, body { height: 100%; }
+  body {
+    font-family: var(--font-sans);
+    background: var(--color-background-tertiary);
+    color: var(--color-text-primary);
+    min-height: 100vh;
+    padding: 2rem 1rem;
+    margin: 0 auto;
+    max-width: 680px;
+    box-sizing: border-box;
+  }
+  .card {
+    background: var(--color-background-primary);
+    border: 0.5px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-lg);
+    padding: 1.5rem;
+    width: 100%;
+  }
+  .header { margin-bottom: 1.25rem; }
+  .header h1 { font-size: 17px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 3px; }
+  .header p { font-size: 13px; color: var(--color-text-secondary); }
+  .tabs { display: flex; gap: 8px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .tab { padding: 6px 14px; border-radius: 20px; border: 0.5px solid var(--color-border-secondary); background: var(--color-background-secondary); color: var(--color-text-secondary); font-size: 13px; cursor: pointer; transition: all .15s; }
+  .tab.active { background: var(--color-background-info); border-color: var(--color-border-info); color: var(--color-text-info); font-weight: 500; }
+  .flow-wrap { display: flex; flex-direction: column; gap: 0; }
+  .step { display: flex; gap: 12px; align-items: flex-start; opacity: .3; transition: opacity .35s, transform .35s; transform: translateX(-6px); }
+  .step.visible { opacity: 1; transform: translateX(0); }
+  .step-left { display: flex; flex-direction: column; align-items: center; min-width: 36px; }
+  .step-dot { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; flex-shrink: 0; }
+  .step-line { width: 1px; flex: 1; min-height: 20px; background: var(--color-border-secondary); margin: 4px 0; }
+  .step-body { padding: 2px 0 20px; flex: 1; min-width: 0; }
+  .step-title { font-size: 14px; font-weight: 500; color: var(--color-text-primary); margin: 0 0 3px; line-height: 1.8; }
+  .step-detail { font-size: 12px; color: var(--color-text-secondary); line-height: 1.6; margin: 0 0 6px; }
+  .chip { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 10px; margin: 2px 2px 0 0; }
+  .chip-p { background: #EEEDFE; color: #3C3489; }
+  .chip-t { background: #E1F5EE; color: #085041; }
+  .chip-a { background: #FAEEDA; color: #633806; }
+  .chip-b { background: var(--color-background-secondary); color: var(--color-text-secondary); border: 0.5px solid var(--color-border-secondary); }
+  .arch-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: .5rem; }
+  @media (max-width: 480px) { .arch-grid { grid-template-columns: repeat(2, 1fr); } }
+  .arch-card { background: var(--color-background-secondary); border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-tertiary); padding: 10px 12px; }
+  .arch-card h4 { margin: 0 0 4px; font-size: 12px; font-weight: 500; }
+  .arch-card p { margin: 0; font-size: 11px; color: var(--color-text-secondary); line-height: 1.5; }
+  .arch-badge { font-size: 10px; padding: 1px 6px; border-radius: 8px; margin-bottom: 5px; display: inline-block; }
+  .play-btn { display: flex; align-items: center; gap: 8px; padding: 7px 16px; border-radius: 20px; border: 0.5px solid var(--color-border-info); background: var(--color-background-info); color: var(--color-text-info); font-size: 13px; font-weight: 500; cursor: pointer; margin-bottom: 1.25rem; transition: opacity .15s; font-family: var(--font-sans); }
+  .play-btn:hover { opacity: .85; }
+  .play-btn:active { opacity: .7; }
+  .play-icon { width: 0; height: 0; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 8px solid currentColor; }
+  .pause-icon { display: flex; gap: 3px; align-items: center; }
+  .pause-bar { width: 3px; height: 10px; background: currentColor; border-radius: 1px; }
+  .cost-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 0.5px solid var(--color-border-tertiary); font-size: 13px; }
+  .cost-row:last-child { border-bottom: none; font-weight: 500; }
+  .local-badge { font-size: 10px; padding: 1px 6px; border-radius: 8px; background: #E1F5EE; color: #085041; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="header">
+    <h1>Baymax stack — how it works</h1>
+    <p>NemoClaw + OB1 + Idea Incubator running on Baymax (Mac Mini M4 Pro)</p>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('capture')">Capture a thought</div>
+    <div class="tab" onclick="switchTab('search')">Search memory</div>
+    <div class="tab" onclick="switchTab('telegram')">Telegram → Baymax</div>
+    <div class="tab" onclick="switchTab('arch')">Architecture</div>
+    <div class="tab" onclick="switchTab('incubator')">Idea Incubator</div>
+  </div>
+
+  <div id="tab-capture">
+    <button class="play-btn" id="play-capture" onclick="runFlow('capture')">
+      <span id="play-icon-capture"><span class="play-icon"></span></span>
+      <span id="play-label-capture">Play flow</span>
+    </button>
+    <div class="flow-wrap" id="flow-capture"></div>
+  </div>
+
+  <div id="tab-search" style="display:none">
+    <button class="play-btn" id="play-search" onclick="runFlow('search')">
+      <span id="play-icon-search"><span class="play-icon"></span></span>
+      <span id="play-label-search">Play flow</span>
+    </button>
+    <div class="flow-wrap" id="flow-search"></div>
+  </div>
+
+  <div id="tab-telegram" style="display:none">
+    <button class="play-btn" id="play-telegram" onclick="runFlow('telegram')">
+      <span id="play-icon-telegram"><span class="play-icon"></span></span>
+      <span id="play-label-telegram">Play flow</span>
+    </button>
+    <div class="flow-wrap" id="flow-telegram"></div>
+  </div>
+
+  <div id="tab-arch" style="display:none">
+    <div style="font-size:13px;color:var(--color-text-secondary);margin-bottom:.75rem;">Everything runs on Baymax (Mac Mini M4 Pro) — only the Claude API call leaves the machine.</div>
+    <div class="arch-grid">
+      <div class="arch-card"><span class="arch-badge chip-t">local</span><h4>OB1 MCP server</h4><p>Semantic memory. Port 3100. Captures + searches thoughts.</p></div>
+      <div class="arch-card"><span class="arch-badge chip-t">local</span><h4>PostgreSQL + pgvector</h4><p>Stores embeddings + metadata. Port 5432.</p></div>
+      <div class="arch-card"><span class="arch-badge chip-t">local</span><h4>Ollama</h4><p>nomic-embed-text. Generates 768d vectors. Port 11434.</p></div>
+      <div class="arch-card"><span class="arch-badge chip-t">local</span><h4>LiteLLM</h4><p>Model router. Sonnet, Opus, Nemotron. Port 4000.</p></div>
+      <div class="arch-card"><span class="arch-badge chip-t">local</span><h4>NemoClaw sandbox</h4><p>OpenClaw gateway + Telegram bot. Port 18789.</p></div>
+      <div class="arch-card"><span class="arch-badge chip-a">cloud</span><h4>Anthropic API</h4><p>Claude Sonnet (chat) + Opus (metadata extraction only).</p></div>
+    </div>
+    <div style="margin-top:1.25rem;border-top:0.5px solid var(--color-border-tertiary);padding-top:1rem;">
+      <div style="font-size:12px;font-weight:500;color:var(--color-text-secondary);margin-bottom:.5rem;">Estimated monthly cost</div>
+      <div class="cost-row"><span>Claude Sonnet (chat)</span><span style="color:var(--color-text-secondary)">~$5–15</span></div>
+      <div class="cost-row"><span>Claude Opus (OB1 metadata)</span><span style="color:var(--color-text-secondary)">~$1–3</span></div>
+      <div class="cost-row"><span>Everything else (Ollama, Postgres, QMD…)</span><span><span class="local-badge">$0 local</span></span></div>
+      <div class="cost-row"><span>Total</span><span>~$6–18/mo</span></div>
+    </div>
+  </div>
+</div>
+
+  <div id="tab-incubator" style="display:none">
+    <button class="play-btn" id="play-incubator" onclick="runFlow('incubator')">
+      <span id="play-icon-incubator"><span class="play-icon"></span></span>
+      <span id="play-label-incubator">Play flow</span>
+    </button>
+    <div style="font-size:13px;color:var(--color-text-secondary);margin-bottom:1.25rem;">Raw ideas in → scored for viability → build only what matters.</div>
+
+    <div style="margin-bottom:1.25rem;">
+      <div style="font-size:12px;font-weight:500;color:var(--color-text-secondary);margin-bottom:.5rem;">Pipeline</div>
+      <div id="flow-incubator" class="flow-wrap"></div>
+    </div>
+
+    <div style="border-top:0.5px solid var(--color-border-tertiary);padding-top:1rem;margin-bottom:1.25rem;">
+      <div style="font-size:12px;font-weight:500;color:var(--color-text-secondary);margin-bottom:.75rem;">Scoring model</div>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:.75rem;">
+        <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-tertiary);">
+          <span class="arch-badge chip-t" style="margin:0;flex-shrink:0;">Feasibility</span>
+          <span style="font-size:12px;color:var(--color-text-secondary);">Can this be built with available tools, skills, and time?</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-tertiary);">
+          <span class="arch-badge chip-p" style="margin:0;flex-shrink:0;">Value</span>
+          <span style="font-size:12px;color:var(--color-text-secondary);">Who benefits? How much? Is the problem real?</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-tertiary);">
+          <span class="arch-badge chip-a" style="margin:0;flex-shrink:0;">Effort</span>
+          <span style="font-size:12px;color:var(--color-text-secondary);">T-shirt size for MVP: S / M / L / XL</span>
+        </div>
+      </div>
+      <div style="font-size:12px;color:var(--color-text-secondary);background:var(--color-background-secondary);padding:8px 12px;border-radius:var(--border-radius-md);font-family:monospace;">Score = Feasibility × Value ÷ Effort &nbsp;→&nbsp; normalized 1–10</div>
+    </div>
+
+    <div style="border-top:0.5px solid var(--color-border-tertiary);padding-top:1rem;margin-bottom:1.25rem;">
+      <div style="font-size:12px;font-weight:500;color:var(--color-text-secondary);margin-bottom:.75rem;">Verdicts</div>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <div style="display:flex;align-items:center;gap:10px;font-size:13px;">
+          <span style="min-width:60px;padding:3px 10px;border-radius:10px;background:#E1F5EE;color:#085041;font-size:11px;font-weight:500;text-align:center;">BUILD</span>
+          <span style="color:var(--color-text-secondary)">Score 7–10 &nbsp;·&nbsp; Worth pursuing — Telegram ping sent to Mike</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;font-size:13px;">
+          <span style="min-width:60px;padding:3px 10px;border-radius:10px;background:#FAEEDA;color:#633806;font-size:11px;font-weight:500;text-align:center;">PARK</span>
+          <span style="color:var(--color-text-secondary)">Score 4–6 &nbsp;·&nbsp; Interesting, needs refinement — logged silently</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;font-size:13px;">
+          <span style="min-width:60px;padding:3px 10px;border-radius:10px;background:#FCEBEB;color:#A32D2D;font-size:11px;font-weight:500;text-align:center;">KILL</span>
+          <span style="color:var(--color-text-secondary)">Score &lt;4 &nbsp;·&nbsp; Not viable — logged but no action</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="border-top:0.5px solid var(--color-border-tertiary);padding-top:1rem;">
+      <div style="font-size:12px;font-weight:500;color:var(--color-text-secondary);margin-bottom:.75rem;">What happens after BUILD</div>
+      <div style="display:flex;flex-direction:column;gap:0;">
+        <div style="display:flex;gap:12px;align-items:flex-start;">
+          <div style="display:flex;flex-direction:column;align-items:center;min-width:36px;">
+            <div style="width:32px;height:32px;border-radius:50%;background:#EEEDFE;color:#534AB7;display:flex;align-items:center;justify-content:center;font-size:14px;">📱</div>
+            <div style="width:1px;flex:1;min-height:20px;background:var(--color-border-secondary);margin:4px 0;"></div>
+          </div>
+          <div style="padding:2px 0 20px;flex:1;">
+            <p style="font-size:14px;font-weight:500;color:var(--color-text-primary);margin:0 0 3px;line-height:1.8;">Telegram ping</p>
+            <p style="font-size:12px;color:var(--color-text-secondary);line-height:1.6;margin:0;">Score ≥ 7 triggers a notification to Mike via @peshbaymaxbot</p>
+          </div>
+        </div>
+        <div style="display:flex;gap:12px;align-items:flex-start;">
+          <div style="display:flex;flex-direction:column;align-items:center;min-width:36px;">
+            <div style="width:32px;height:32px;border-radius:50%;background:#E1F5EE;color:#0F6E56;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;">Mike</div>
+            <div style="width:1px;flex:1;min-height:20px;background:var(--color-border-secondary);margin:4px 0;"></div>
+          </div>
+          <div style="padding:2px 0 20px;flex:1;">
+            <p style="font-size:14px;font-weight:500;color:var(--color-text-primary);margin:0 0 3px;line-height:1.8;">Decides to build</p>
+            <p style="font-size:12px;color:var(--color-text-secondary);line-height:1.6;margin:0;">Reviews the evaluation, opens a fresh project directory</p>
+          </div>
+        </div>
+        <div style="display:flex;gap:12px;align-items:flex-start;">
+          <div style="display:flex;flex-direction:column;align-items:center;min-width:36px;">
+            <div style="width:32px;height:32px;border-radius:50%;background:#FAEEDA;color:#854F0B;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;">/gsd</div>
+            <div style="width:1px;flex:1;min-height:20px;background:var(--color-border-secondary);margin:4px 0;"></div>
+          </div>
+          <div style="padding:2px 0 20px;flex:1;">
+            <p style="font-size:14px;font-weight:500;color:var(--color-text-primary);margin:0 0 3px;line-height:1.8;">Runs /gsd:new-project</p>
+            <p style="font-size:12px;color:var(--color-text-secondary);line-height:1.6;margin:0;">4 parallel research agents — stack, features, architecture, pitfalls</p>
+          </div>
+        </div>
+        <div style="display:flex;gap:12px;align-items:flex-start;">
+          <div style="display:flex;flex-direction:column;align-items:center;min-width:36px;">
+            <div style="width:32px;height:32px;border-radius:50%;background:#E6F1FB;color:#185fa5;display:flex;align-items:center;justify-content:center;font-size:14px;">📄</div>
+          </div>
+          <div style="padding:2px 0 0;flex:1;">
+            <p style="font-size:14px;font-weight:500;color:var(--color-text-primary);margin:0 0 3px;line-height:1.8;">PROJECT.md + REQUIREMENTS.md + ROADMAP.md</p>
+            <p style="font-size:12px;color:var(--color-text-secondary);line-height:1.6;margin:0 0 6px;">Ready to execute with /gsd:next</p>
+            <div style="font-size:11px;color:var(--color-text-secondary);padding:6px 10px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-tertiary);">
+              <span style="font-weight:500;color:var(--color-text-primary);">Phase 2 (planned):</span> BUILD verdicts auto-trigger GSD research on Baymax — no manual handoff.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+const flows = {
+  capture: [
+    { color: 'p', label: 'Input arrives', detail: 'Thought text hits OB1 MCP server on port 3100 via curl or mcporter', chips: ['OB1 :3100'] },
+    { color: 't', label: 'Parallel: embed locally', detail: 'Ollama runs nomic-embed-text → 768-dimension vector (~100ms, M4 CPU, free)', chips: ['Ollama :11434', '~100ms', '$0'] },
+    { color: 'a', label: 'Parallel: extract metadata', detail: 'Claude Opus reads the thought text and extracts type, topics, people, action_items, dates_mentioned (~1–2s)', chips: ['Claude Opus API', '~100 tokens', '~$0.002'] },
+    { color: 't', label: 'Write to PostgreSQL', detail: 'OB1 inserts content + embedding vector + metadata JSON + timestamp into the open_brain database', chips: ['pgvector', 'Postgres :5432', '$0'] },
+    { color: 'p', label: 'Confirmation returned', detail: '"Captured as observation — topic1, topic2" flows back to the caller', chips: [] },
+  ],
+  search: [
+    { color: 'p', label: 'Query arrives', detail: 'Search query text hits OB1 MCP server on port 3100', chips: ['OB1 :3100'] },
+    { color: 't', label: 'Embed the query', detail: 'Ollama generates a 768d vector for the query text (~100ms, local)', chips: ['Ollama :11434', '~100ms', '$0'] },
+    { color: 't', label: 'pgvector nearest-neighbor search', detail: 'PostgreSQL finds stored vectors with cosine similarity ≥ 0.3 (30% threshold), returns top N sorted by score', chips: ['pgvector', 'cosine similarity', '$0'] },
+    { color: 'p', label: 'Results returned', detail: 'Content, metadata, similarity score, and timestamp for each match returned to caller', chips: [] },
+  ],
+  telegram: [
+    { color: 'p', label: 'You message @peshbaymaxbot', detail: 'Telegram delivers the message to the bot running in the NemoClaw sandbox', chips: ['Telegram'] },
+    { color: 'p', label: 'OpenClaw gateway receives it', detail: 'Gateway on port 18789 inside the sandbox starts an agent turn', chips: ['NemoClaw :18789'] },
+    { color: 't', label: 'Agent loads context', detail: 'Reads IDENTITY.md (Baymax persona), USER.md (your profile), SOUL.md (behavior rules)', chips: ['local files', '$0'] },
+    { color: 'a', label: 'Claude Sonnet processes', detail: 'Your message + context sent to Sonnet via inference.local → LiteLLM → Anthropic API', chips: ['LiteLLM :4000', 'Claude Sonnet', 'cloud'] },
+    { color: 't', label: 'OB1 called if needed', detail: 'Agent runs mcporter → Tailscale Funnel → localhost:3100. OB1 embeds + queries pgvector (~100ms)', chips: ['mcporter', 'Tailscale Funnel', '~100ms'] },
+    { color: 'p', label: 'Response delivered', detail: 'Agent sends reply back through Telegram to you', chips: [] },
+  ],
+  incubator: [
+    { color: 'p', label: 'Idea submitted via Telegram', detail: 'Message @peshbaymaxbot or use the iPhone Action Button voice capture → NemoClaw captures it to OB1 as type: idea', chips: ['Telegram', 'OB1'] },
+    { color: 't', label: 'Heartbeat picks it up', detail: 'NemoClaw heartbeat runs every ~30 min, scans OB1 for unscored ideas from the last 7 days (max 2 per cycle)', chips: ['~30 min cycle', 'max 2/cycle'] },
+    { color: 'a', label: 'Claude evaluates', detail: 'Scores the idea on Feasibility × Value ÷ Effort — each axis assessed against your skills, tools, and available time', chips: ['Claude Sonnet', 'normalized 1–10'] },
+    { color: 'p', label: 'INCUBATOR_EVAL logged to OB1', detail: 'Evaluation result (score, verdict, axis breakdown) stored as a tagged thought — semantically searchable forever', chips: ['OB1', 'INCUBATOR_EVAL tag'] },
+    { color: 't', label: 'Verdict: BUILD / PARK / KILL', detail: 'Score ≥ 7 → Telegram ping to Mike. Score 4–6 → parked silently. Score < 4 → killed silently.', chips: ['BUILD ≥7', 'PARK 4-6', 'KILL <4'] },
+  ],
+};
+
+const dotColors = { p: '#534AB7', t: '#0F6E56', a: '#854F0B', b: '#5F5E5A' };
+const dotBg    = { p: '#EEEDFE', t: '#E1F5EE', a: '#FAEEDA', b: '#F1EFE8' };
+
+function renderFlow(key) {
+  const el = document.getElementById('flow-' + key);
+  el.innerHTML = '';
+  flows[key].forEach((s, i) => {
+    const isLast = i === flows[key].length - 1;
+    const chips = s.chips.map(c => `<span class="chip chip-b">${c}</span>`).join('');
+    el.innerHTML += `
+      <div class="step" id="step-${key}-${i}">
+        <div class="step-left">
+          <div class="step-dot" style="background:${dotBg[s.color]};color:${dotColors[s.color]}">${i+1}</div>
+          ${!isLast ? '<div class="step-line"></div>' : ''}
+        </div>
+        <div class="step-body">
+          <p class="step-title">${s.label}</p>
+          <p class="step-detail">${s.detail}</p>
+          <div>${chips}</div>
+        </div>
+      </div>`;
+  });
+}
+
+let timers = {};
+function runFlow(key) {
+  if (timers[key]) {
+    timers[key].forEach(clearTimeout);
+    timers[key] = null;
+    document.querySelectorAll(`#flow-${key} .step`).forEach(s => s.classList.remove('visible'));
+    document.getElementById('play-label-' + key).textContent = 'Play flow';
+    document.getElementById('play-icon-' + key).innerHTML = '<span class="play-icon"></span>';
+    return;
+  }
+  document.getElementById('play-label-' + key).textContent = 'Reset';
+  document.getElementById('play-icon-' + key).innerHTML = '<span class="pause-icon"><span class="pause-bar"></span><span class="pause-bar"></span></span>';
+  const steps = flows[key];
+  timers[key] = steps.map((_, i) => setTimeout(() => {
+    const el = document.getElementById(`step-${key}-${i}`);
+    if (el) el.classList.add('visible');
+    if (i === steps.length - 1) {
+      setTimeout(() => {
+        document.getElementById('play-label-' + key).textContent = 'Play again';
+        document.getElementById('play-icon-' + key).innerHTML = '<span class="play-icon"></span>';
+        timers[key] = null;
+      }, 400);
+    }
+  }, i * 2000));
+}
+
+function switchTab(key) {
+  ['capture','search','telegram','arch','incubator'].forEach(k => {
+    document.getElementById('tab-' + k).style.display = k === key ? '' : 'none';
+  });
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', ['capture','search','telegram','arch','incubator'][i] === key);
+  });
+  if (['capture','search','telegram','incubator'].includes(key)) {
+    renderFlow(key);
+    setTimeout(() => runFlow(key), 500);
+  }
+}
+
+['capture','search','telegram','incubator'].forEach(renderFlow);
+setTimeout(() => runFlow('capture'), 1000);
+</script>
+</body>
+</html>
