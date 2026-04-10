@@ -16,4 +16,4 @@ Open any `.html` file directly in a browser — no build step, no dependencies.
 
 Enable Pages in repo Settings → Pages → Deploy from branch `main` / `/ (root)`.
 
-Live at: `https://YOUR_USERNAME.github.io/flow-visualizations/`
+Live at: `https://mikepesh.github.io/flow-visualizations/`
